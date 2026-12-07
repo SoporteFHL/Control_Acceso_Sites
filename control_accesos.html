@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Acceso de Visitantes</title>
+
+<style>
+    body{
+        font-family: Arial, sans-serif;
+        background:#f4f6f9;
+        margin:0;
+        padding:20px;
+    }
+
+    .container{
+        max-width:1200px;
+        margin:auto;
+    }
+
+    h1{
+        text-align:center;
+        color:#1f4e79;
+    }
+
+    .card{
+        background:#fff;
+        padding:20px;
+        border-radius:10px;
+        box-shadow:0 2px 8px rgba(0,0,0,.1);
+        margin-bottom:20px;
+    }
+
+    .form-grid{
+        display:grid;
+        grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+        gap:12px;
+    }
+
+    label{
+        font-weight:bold;
+        font-size:14px;
+    }
+
+    input, select, textarea{
+        width:100%;
+        padding:8px;
+        border:1px solid #ccc;
+        border-radius:6px;
+        box-sizing:border-box;
+    }
+
+    textarea{
+        resize:vertical;
+    }
+
+    .btn{
+        border:none;
+        padding:10px 18px;
+        border-radius:6px;
+        cursor:pointer;
+        font-weight:bold;
+    }
+
+    .btn-primary{
+        background:#0078d4;
+        color:white;
+    }
+
+    .btn-success{
+        background:#107c10;
+        color:white;
+    }
+
+    .btn-danger{
+        background:#d13438;
+        color:white;
+    }
+
+    .actions{
+        margin-top:20px;
+        display:flex;
+        gap:10px;
+        flex-wrap:wrap;
+    }
+
+    table{
+        width:100%;
+        border-collapse:collapse;
+        background:white;
+    }
+
+    th{
+        background:#1f4e79;
+        color:white;
+        padding:10px;
+    }
+
+    td{
+        padding:8px;
+        border:1px solid #ddd;
+        text-align:center;
+    }
+
+    tr:nth-child(even){
+        background:#f7f7f7;
+    }
+
+    .table-container{
+        overflow-x:auto;
+    }
+
+    .contador{
+        font-weight:bold;
+        color:#1f4e79;
+        margin-bottom:10px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Registro de Acceso de Visitantes</h1>
+
+    <div class="card">
+        <div class="form-grid">
+
+            <div>
+                <label>Nombre</label>
+                <input type="text" id="nombre" required>
+            </div>
+
+            <div>
+                <label>Compañía</label>
+                <input type="text" id="compania">
+            </div>
+
+            <div>
+                <label>Área</label>
+                <input type="text" id="area">
+            </div>
+
+            <div>
+                <label>Autoriza</label>
+                <input type="text" id="autoriza">
+            </div>
+
+            <div>
+                <label>Fecha</label>
+                <input type="date" id="fecha">
+            </div>
+
+            <div>
+                <label>Hora de Entrada</label>
+                <input type="time" id="entrada">
+            </div>
+
+            <div>
+                <label>Hora de Salida</label>
+                <input type="time" id="salida">
+            </div>
+
+            <div style="grid-column:1/-1;">
+                <label>Motivo de Acceso</label>
+                <textarea id="motivo" rows="3"></textarea>
+            </div>
+
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="guardarRegistro()">
+                Registrar Acceso
+            </button>
+
+            <button class="btn btn-success" onclick="descargarCSV()">
+                Descargar CSV
+            </button>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <div class="contador">
+            Registros del día: <span id="total">0</span>
+        </div>
+
+        <div class="table-container">
+            <table id="tabla">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Compañía</th>
+                        <th>Área</th>
+                        <th>Motivo</th>
+                        <th>Autoriza</th>
+                        <th>Fecha</th>
+                        <th>Entrada</th>
+                        <th>Salida</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "registroVisitantes";
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const hoy = new Date().toISOString().split("T")[0];
+
+    document.getElementById("fecha").value = hoy;
+
+    const ahora = new Date();
+    const hora =
+        String(ahora.getHours()).padStart(2,"0") +
+        ":" +
+        String(ahora.getMinutes()).padStart(2,"0");
+
+    document.getElementById("entrada").value = hora;
+
+    cargarTabla();
+});
+
+function obtenerRegistros(){
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+}
+
+function guardarRegistros(datos){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
+}
+
+function guardarRegistro(){
+
+    const registro = {
+        nombre: document.getElementById("nombre").value.trim(),
+        compania: document.getElementById("compania").value.trim(),
+        area: document.getElementById("area").value.trim(),
+        motivo: document.getElementById("motivo").value.trim(),
+        autoriza: document.getElementById("autoriza").value.trim(),
+        fecha: document.getElementById("fecha").value,
+        entrada: document.getElementById("entrada").value,
+        salida: document.getElementById("salida").value
+    };
+
+    if(!registro.nombre){
+        alert("Ingrese el nombre del visitante.");
+        return;
+    }
+
+    const registros = obtenerRegistros();
+    registros.push(registro);
+
+    guardarRegistros(registros);
+
+    limpiarFormulario();
+    cargarTabla();
+
+    alert("Registro guardado correctamente.");
+}
+
+function limpiarFormulario(){
+
+    document.getElementById("nombre").value="";
+    document.getElementById("compania").value="";
+    document.getElementById("area").value="";
+    document.getElementById("motivo").value="";
+    document.getElementById("autoriza").value="";
+    document.getElementById("salida").value="";
+}
+
+function cargarTabla(){
+
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = "";
+
+    const registros = obtenerRegistros();
+
+    registros.forEach((r,index)=>{
+
+        const fila = `
+        <tr>
+            <td>${r.nombre}</td>
+            <td>${r.compania}</td>
+            <td>${r.area}</td>
+            <td>${r.motivo}</td>
+            <td>${r.autoriza}</td>
+            <td>${r.fecha}</td>
+            <td>${r.entrada}</td>
+            <td>${r.salida}</td>
+            <td>
+                <button class="btn btn-danger"
+                onclick="eliminarRegistro(${index})">
+                Eliminar
+                </button>
+            </td>
+        </tr>`;
+
+        tbody.innerHTML += fila;
+    });
+
+    document.getElementById("total").textContent = registros.length;
+}
+
+function eliminarRegistro(index){
+
+    if(!confirm("¿Eliminar este registro?")){
+        return;
+    }
+
+    const registros = obtenerRegistros();
+
+    registros.splice(index,1);
+
+    guardarRegistros(registros);
+
+    cargarTabla();
+}
+
+function descargarCSV(){
+
+    const registros = obtenerRegistros();
+
+    if(registros.length === 0){
+        alert("No hay registros para exportar.");
+        return;
+    }
+
+    let csv =
+"Nombre,Compañía,Área,Motivo,Autoriza,Fecha,Hora Entrada,Hora Salida\n";
+
+    registros.forEach(r => {
+
+        csv += `"${r.nombre}","${r.compania}","${r.area}",
+"${r.motivo}","${r.autoriza}","${r.fecha}",
+"${r.entrada}","${r.salida}"\n`;
+    });
+
+    const blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download =
+        "Registro_Visitantes_" +
+        new Date().toISOString().split("T")[0] +
+        ".csv";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+</script>
+
+</body>
+</html>
